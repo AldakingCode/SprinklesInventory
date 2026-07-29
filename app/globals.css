@@ -1,0 +1,53 @@
+:root {
+  --papel:      #f7f4ee;   /* fondo crema papel */
+  --papel-alt:  #efe9df;   /* superficie ligeramente hundida */
+  --tinta:      #211d1a;   /* texto principal, casi negro cálido */
+  --tinta-suave:#6b645c;   /* texto secundario */
+  --linea:      #d9d1c4;   /* hairlines */
+  --exito:      #2f7a4d;
+  --alerta:     #b23b3b;
+  --acento:     #c8a24a;   /* dorado tenue, tipo grabado metálico */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Display: una grotesca condensada para titulares con carácter */
+.display {
+  font-family: 'Archivo', 'Inter', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+
+.eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+  font-weight: 600;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+button { font-family: inherit; cursor: pointer; }
+input, select { font-family: inherit; }
+
+a { color: inherit; }
+
+/* Scrollbar discreto */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--linea); border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
