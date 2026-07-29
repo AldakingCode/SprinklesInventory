@@ -7,10 +7,13 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 // transaccional con la service key, así el navegador nunca escribe directo.
 export async function POST(req) {
   try {
-    const { producto_id, cantidad, personalizado, cliente } = await req.json();
+    const { producto_id, cantidad, personalizado, cliente, fecha_entrega } = await req.json();
 
     if (!producto_id || !Number.isInteger(cantidad) || cantidad < 1) {
       return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
+    }
+    if (!fecha_entrega) {
+      return NextResponse.json({ error: 'La fecha de entrega es obligatoria' }, { status: 400 });
     }
 
     const { data, error } = await supabaseAdmin.rpc('apartar_producto', {
@@ -18,6 +21,7 @@ export async function POST(req) {
       p_cantidad: cantidad,
       p_personalizado: personalizado ?? null,
       p_cliente: cliente ?? null,
+      p_fecha_entrega: fecha_entrega,
     });
 
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });

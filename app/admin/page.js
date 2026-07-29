@@ -17,7 +17,7 @@ export default function Admin() {
     const [t, p, a] = await Promise.all([
       supabase.from('temporadas').select('*').order('orden'),
       supabase.from('productos').select('*').order('orden'),
-      supabase.from('apartados').select('*, productos(nombre, color, foto_url)')
+      supabase.from('apartados').select('*, productos(nombre, color, foto_url, precio)')
         .order('created_at', { ascending: false }),
     ]);
     const temps = t.data || [];
@@ -88,6 +88,14 @@ export default function Admin() {
     try { await llamar('/api/admin/productos', 'PATCH', { id: prod.id, activo: !prod.activo }); }
     catch (e) { flash(e.message, true); }
   }
+  async function editarPrecio(prod) {
+    const val = prompt(`Precio de ${prod.nombre}${prod.color ? ' · ' + prod.color : ''}:`, Number(prod.precio || 0));
+    if (val === null) return;
+    const precio = Number(val);
+    if (isNaN(precio) || precio < 0) return flash('Precio inválido', true);
+    try { await llamar('/api/admin/productos', 'PATCH', { id: prod.id, precio }); flash('Precio actualizado'); }
+    catch (e) { flash(e.message, true); }
+  }
   async function borrarProducto(prod) {
     if (!confirm(`¿Borrar "${prod.nombre}"?`)) return;
     try { await llamar('/api/admin/productos', 'DELETE', { id: prod.id }); flash('Producto eliminado'); }
@@ -107,9 +115,32 @@ export default function Admin() {
     window.location.href = '/';
   }
 
-  const pendientes = apartados.filter((a) => a.estado === 'apartado');
+  const pendientes = apartados
+    .filter((a) => a.estado === 'apartado')
+    .sort((x, y) => (x.fecha_entrega || '9999').localeCompare(y.fecha_entrega || '9999'));
   const historial = apartados.filter((a) => a.estado !== 'apartado');
   const productosActiva = productos.filter((p) => p.temporada_id === activa);
+
+  // Totales en dinero de la temporada activa
+  const idsActiva = new Set(productosActiva.map((p) => p.id));
+  const totalVendido = apartados
+    .filter((a) => a.estado === 'vendido' && idsActiva.has(a.producto_id))
+    .reduce((s, a) => s + a.cantidad * (Number(a.productos?.precio) || 0), 0);
+  const totalPendiente = apartados
+    .filter((a) => a.estado === 'apartado' && idsActiva.has(a.producto_id))
+    .reduce((s, a) => s + a.cantidad * (Number(a.productos?.precio) || 0), 0);
+
+  // Formatea fecha ISO a algo legible, y marca si es urgente (hoy o mañana)
+  const hoyISO = new Date().toISOString().slice(0, 10);
+  function etiquetaFecha(iso) {
+    if (!iso) return { texto: 'Sin fecha', urgente: false };
+    const [y, m, d] = iso.split('-');
+    const dias = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+    const f = new Date(Number(y), Number(m) - 1, Number(d));
+    const texto = `${dias[f.getDay()]} ${d}/${m}`;
+    const diff = (f - new Date(hoyISO)) / (1000 * 60 * 60 * 24);
+    return { texto, urgente: diff <= 1, vencido: diff < 0 };
+  }
 
   const chip = { padding: '3px 9px', borderRadius: 20, fontSize: '0.74rem', fontWeight: 600, border: 'none' };
   const btn = (bg, fg) => ({ padding: '7px 12px', borderRadius: 8, border: 'none', background: bg, color: fg, fontWeight: 600, fontSize: '0.82rem' });
@@ -144,6 +175,19 @@ export default function Admin() {
                     {a.cliente ? ` · Para ${a.cliente}` : ''}
                   </div>
                 </div>
+                {(() => {
+                  const ef = etiquetaFecha(a.fecha_entrega);
+                  return (
+                    <span style={{
+                      ...chip,
+                      background: ef.vencido ? '#f6e4e4' : ef.urgente ? '#fbeee0' : 'var(--papel)',
+                      color: ef.vencido ? 'var(--alerta)' : ef.urgente ? '#a5631b' : 'var(--tinta-suave)',
+                      border: '1px solid var(--linea)',
+                    }}>
+                      📅 {ef.texto}
+                    </span>
+                  );
+                })()}
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button onClick={() => accionApartado(a.id, 'vender')} style={btn('var(--exito)', '#fff')}>Vender</button>
                   <button onClick={() => accionApartado(a.id, 'cancelar')} style={btn('transparent', 'var(--alerta)')}>Cancelar</button>
@@ -199,6 +243,18 @@ export default function Admin() {
             Productos de {temporadas.find((t) => t.id === activa)?.nombre}
           </h2>
 
+          {/* Totales en dinero de la temporada */}
+          <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+            <div style={{ flex: 1, minWidth: 160, padding: '14px 16px', background: 'var(--papel-alt)', border: '1px solid var(--linea)', borderRadius: 12 }}>
+              <div className="eyebrow">Vendido</div>
+              <div className="mono" style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--exito)' }}>${totalVendido.toFixed(2)}</div>
+            </div>
+            <div style={{ flex: 1, minWidth: 160, padding: '14px 16px', background: 'var(--papel-alt)', border: '1px solid var(--linea)', borderRadius: 12 }}>
+              <div className="eyebrow">Apartado pendiente</div>
+              <div className="mono" style={{ fontSize: '1.5rem', fontWeight: 600 }}>${totalPendiente.toFixed(2)}</div>
+            </div>
+          </div>
+
           <ProductoForm temporadaId={activa} onCreado={() => flash('Producto agregado')} onError={(m) => flash(m, true)} />
 
           <div style={{ display: 'grid', gap: 12 }}>
@@ -216,6 +272,13 @@ export default function Admin() {
                   <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--tinta-suave)' }}>
                     {disp} libres · {p.cantidad_apartada} apart. · {p.cantidad_vendida} vend. · {p.cantidad_total} total
                   </span>
+                  <button onClick={() => editarPrecio(p)} title="Editar precio"
+                    className="mono" style={{
+                      background: 'var(--papel)', border: '1px solid var(--linea)', borderRadius: 8,
+                      padding: '5px 10px', fontWeight: 600, cursor: 'pointer', color: 'var(--tinta)',
+                    }}>
+                    ${Number(p.precio || 0).toFixed(2)}
+                  </button>
                   <div style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
                     <button onClick={() => ajustarStock(p, -1)} style={btn('var(--papel)', 'var(--tinta)')}>−</button>
                     <button onClick={() => ajustarStock(p, +1)} style={btn('var(--papel)', 'var(--tinta)')}>+</button>

@@ -56,6 +56,12 @@ export default function ProductCard({ producto, onApartar }) {
           </p>
         )}
 
+        {Number(producto.precio) > 0 && (
+          <span className="mono" style={{ fontSize: '0.98rem', fontWeight: 600 }}>
+            ${Number(producto.precio).toFixed(2)}
+          </span>
+        )}
+
         <div className="eyebrow" style={{ marginTop: 'auto', paddingTop: 4 }}>
           {agotado ? 'Agotado' : `${disponible} de ${producto.cantidad_total} disponibles`}
         </div>

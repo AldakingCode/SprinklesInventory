@@ -9,6 +9,7 @@ export default function ProductoForm({ temporadaId, onCreado, onError }) {
   const [color, setColor] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [cantidad, setCantidad] = useState(0);
+  const [precio, setPrecio] = useState(0);
   const [foto, setFoto] = useState(null);        // File
   const [preview, setPreview] = useState('');
   const [subiendo, setSubiendo] = useState(false);
@@ -47,13 +48,14 @@ export default function ProductoForm({ temporadaId, onCreado, onError }) {
           descripcion: descripcion.trim() || null,
           foto_url,
           cantidad_total: Number(cantidad) || 0,
+          precio: Number(precio) || 0,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'No se pudo crear');
 
       // limpiar
-      setNombre(''); setColor(''); setDescripcion(''); setCantidad(0);
+      setNombre(''); setColor(''); setDescripcion(''); setCantidad(0); setPrecio(0);
       setFoto(null); setPreview('');
       onCreado();
     } catch (e) {
@@ -83,6 +85,8 @@ export default function ProductoForm({ temporadaId, onCreado, onError }) {
           onChange={(e) => setDescripcion(e.target.value)} style={{ ...inp, gridColumn: '1 / -1' }} />
         <input type="number" min={0} placeholder="Cantidad inicial" value={cantidad}
           onChange={(e) => setCantidad(e.target.value)} style={inp} />
+        <input type="number" min={0} step="0.01" placeholder="Precio ($)" value={precio}
+          onChange={(e) => setPrecio(e.target.value)} style={inp} />
         <label style={{ ...inp, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
           <span style={{ color: 'var(--tinta-suave)', fontSize: '0.85rem' }}>
             {foto ? 'Cambiar foto' : 'Subir foto'}

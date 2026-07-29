@@ -18,6 +18,7 @@ export async function POST(req) {
     descripcion: b.descripcion?.trim() || null,
     foto_url: b.foto_url || null,
     cantidad_total: Number(b.cantidad_total) || 0,
+    precio: Number(b.precio) || 0,
     orden: Number(b.orden) || 0,
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
@@ -30,7 +31,7 @@ export async function PATCH(req) {
   const { id, ...campos } = await req.json();
   if (!id) return NextResponse.json({ error: 'Falta el id' }, { status: 400 });
 
-  const permitidos = ['nombre', 'color', 'descripcion', 'foto_url', 'cantidad_total', 'activo', 'orden'];
+  const permitidos = ['nombre', 'color', 'descripcion', 'foto_url', 'cantidad_total', 'precio', 'activo', 'orden'];
   const update = {};
   for (const k of permitidos) if (k in campos) update[k] = campos[k];
 

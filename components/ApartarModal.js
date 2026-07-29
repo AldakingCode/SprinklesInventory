@@ -5,9 +5,12 @@ import { useState } from 'react';
 export default function ApartarModal({ producto, onCerrar, onConfirmado }) {
   const disponible =
     producto.cantidad_total - producto.cantidad_apartada - producto.cantidad_vendida;
+  const hoy = new Date().toISOString().slice(0, 10);
+
   const [cantidad, setCantidad] = useState(1);
   const [personalizado, setPersonalizado] = useState('');
   const [cliente, setCliente] = useState('');
+  const [fechaEntrega, setFechaEntrega] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
 
@@ -15,6 +18,10 @@ export default function ApartarModal({ producto, onCerrar, onConfirmado }) {
     setError('');
     if (cantidad < 1 || cantidad > disponible) {
       setError(`Elige entre 1 y ${disponible}`);
+      return;
+    }
+    if (!fechaEntrega) {
+      setError('Elige la fecha de entrega');
       return;
     }
     setEnviando(true);
@@ -27,6 +34,7 @@ export default function ApartarModal({ producto, onCerrar, onConfirmado }) {
           cantidad: Number(cantidad),
           personalizado: personalizado.trim() || null,
           cliente: cliente.trim() || null,
+          fecha_entrega: fechaEntrega,
         }),
       });
       const data = await res.json();
@@ -45,6 +53,7 @@ export default function ApartarModal({ producto, onCerrar, onConfirmado }) {
     color: 'var(--tinta)', fontSize: '0.95rem',
   };
   const etiqueta = { display: 'block', marginBottom: 6 };
+  const precio = Number(producto.precio) || 0;
 
   return (
     <div onClick={onCerrar} style={{
@@ -74,7 +83,9 @@ export default function ApartarModal({ producto, onCerrar, onConfirmado }) {
             <div className="display" style={{ fontSize: '1.2rem' }}>
               Apartar {producto.nombre}{producto.color ? ` · ${producto.color}` : ''}
             </div>
-            <div className="eyebrow">{disponible} disponibles</div>
+            <div className="eyebrow">
+              {disponible} disponibles{precio > 0 ? ` · $${precio.toFixed(2)} c/u` : ''}
+            </div>
           </div>
         </div>
 
@@ -82,6 +93,12 @@ export default function ApartarModal({ producto, onCerrar, onConfirmado }) {
           <label className="eyebrow" style={etiqueta}>Cantidad</label>
           <input type="number" min={1} max={disponible} value={cantidad}
             onChange={(e) => setCantidad(e.target.value)} style={campo} />
+        </div>
+
+        <div style={{ marginBottom: 14 }}>
+          <label className="eyebrow" style={etiqueta}>Fecha de entrega</label>
+          <input type="date" min={hoy} value={fechaEntrega}
+            onChange={(e) => setFechaEntrega(e.target.value)} style={campo} />
         </div>
 
         <div style={{ marginBottom: 14 }}>
@@ -95,6 +112,17 @@ export default function ApartarModal({ producto, onCerrar, onConfirmado }) {
           <input type="text" value={cliente} placeholder="Nombre del cliente"
             onChange={(e) => setCliente(e.target.value)} style={campo} />
         </div>
+
+        {precio > 0 && (
+          <div style={{
+            display: 'flex', justifyContent: 'space-between', padding: '10px 12px',
+            background: 'var(--papel-alt)', borderRadius: 9, marginBottom: 14,
+            fontWeight: 600,
+          }}>
+            <span>Total</span>
+            <span className="mono">${(precio * (Number(cantidad) || 0)).toFixed(2)}</span>
+          </div>
+        )}
 
         {error && (
           <div style={{
