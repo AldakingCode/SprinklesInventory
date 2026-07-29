@@ -106,7 +106,7 @@ export default function Admin() {
   async function accionApartado(id, accion) {
     try {
       await llamar('/api/admin/apartados', 'POST', { id, accion });
-      flash(accion === 'vender' ? 'Venta confirmada' : 'Apartado cancelado');
+      flash(accion === 'vender' ? 'Pedido entregado' : 'Apartado cancelado');
     } catch (e) { flash(e.message, true); }
   }
 
@@ -189,7 +189,7 @@ export default function Admin() {
                   );
                 })()}
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => accionApartado(a.id, 'vender')} style={btn('var(--exito)', '#fff')}>Vender</button>
+                  <button onClick={() => accionApartado(a.id, 'vender')} style={btn('var(--exito)', '#fff')}>Entregado</button>
                   <button onClick={() => accionApartado(a.id, 'cancelar')} style={btn('transparent', 'var(--alerta)')}>Cancelar</button>
                 </div>
               </div>
@@ -246,7 +246,7 @@ export default function Admin() {
           {/* Totales en dinero de la temporada */}
           <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
             <div style={{ flex: 1, minWidth: 160, padding: '14px 16px', background: 'var(--papel-alt)', border: '1px solid var(--linea)', borderRadius: 12 }}>
-              <div className="eyebrow">Vendido</div>
+              <div className="eyebrow">Entregado</div>
               <div className="mono" style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--exito)' }}>${totalVendido.toFixed(2)}</div>
             </div>
             <div style={{ flex: 1, minWidth: 160, padding: '14px 16px', background: 'var(--papel-alt)', border: '1px solid var(--linea)', borderRadius: 12 }}>
@@ -304,7 +304,7 @@ export default function Admin() {
                 <Miniatura url={a.productos?.foto_url} chico />
                 <span>{a.cantidad}× {a.productos?.nombre}{a.productos?.color ? ` · ${a.productos.color}` : ''}</span>
                 {a.personalizado && <span style={{ color: 'var(--tinta-suave)' }}>"{a.personalizado}"</span>}
-                <span style={{ ...chip, marginLeft: 'auto', background: a.estado === 'vendido' ? '#e3f0e7' : 'var(--linea)', color: a.estado === 'vendido' ? 'var(--exito)' : 'var(--tinta-suave)' }}>{a.estado}</span>
+                <span style={{ ...chip, marginLeft: 'auto', background: a.estado === 'vendido' ? '#e3f0e7' : 'var(--linea)', color: a.estado === 'vendido' ? 'var(--exito)' : 'var(--tinta-suave)' }}>{a.estado === 'vendido' ? 'entregado' : a.estado}</span>
               </div>
             ))}
           </div>
