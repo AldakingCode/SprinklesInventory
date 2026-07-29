@@ -1,8 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Inventario de Lapiceras',
-  description: 'Colores disponibles y apartados en tiempo real',
+  title: 'Inventario por Temporadas',
+  description: 'Productos por temporada, apartados en tiempo real',
 };
 
 export default function RootLayout({ children }) {

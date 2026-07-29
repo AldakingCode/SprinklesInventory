@@ -1,105 +1,104 @@
-# Inventario de Lapiceras
+# Inventario por Temporadas
 
-App para llevar el control de lapiceras de colores: cuántas quedan de cada
-color, apartados en tiempo real y confirmación de ventas.
+App para llevar el control de productos que se venden por temporada (Regreso
+a clases, Navidad, Día del padre, etc.): cuánto queda de cada producto,
+apartados en tiempo real, foto y descripción por producto.
 
-- **Página pública** (`/`) — para la compañera. Sin login. Ve el inventario en
-  tiempo real y aparta colores (cantidad + nombre a grabar opcional).
+- **Página pública** (`/`) — para la compañera. Sin login. Elige la temporada
+  y aparta productos (cantidad + nombre a grabar opcional). Ve el disponible
+  en tiempo real.
 - **Panel admin** (`/admin`) — solo para la administradora, protegido con
-  contraseña. Da de alta colores, ajusta stock, confirma ventas y cancela.
+  contraseña. Crea temporadas, agrega productos con foto y descripción, ajusta
+  stock, confirma ventas y cancela apartados.
 
-Stack: Next.js 14 (App Router) · Supabase (PostgreSQL + Realtime) · Vercel.
-
----
-
-## Cómo se ve el flujo
-
-1. La admin da de alta los colores y sus cantidades en `/admin`.
-2. Esos colores aparecen en la página pública `/` con una barra que muestra
-   cuánto queda de cada uno.
-3. La compañera aparta un color (elige cantidad y, si aplica, el nombre a
-   grabar). El disponible baja al instante en ambas pantallas.
-4. La admin ve el apartado en "pendientes" y lo marca como **vendido** o lo
-   **cancela** (esto libera el stock).
+Stack: Next.js 14 · Supabase (PostgreSQL + Realtime + Storage) · Vercel.
 
 ---
 
-## Despliegue (orden recomendado)
+## Modelo
 
-### 1 · Supabase — base de datos
+- **Temporadas**: secciones (Navidad, etc.). La admin decide cuáles son
+  visibles en la pública.
+- **Productos**: dentro de cada temporada, con nombre, color/variante opcional,
+  descripción corta, foto y stock.
+- **Apartados**: apuntan a un producto; con personalizado opcional.
 
-1. Entra a https://supabase.com y crea un proyecto nuevo.
-2. Ve a **SQL Editor** → pega TODO el contenido de `supabase/migration.sql` →
-   **Run**. Esto crea tablas, funciones, seguridad (RLS) y activa el tiempo real.
-3. Ve a **Project Settings → API** y copia estos tres valores:
-   - **Project URL** → será `NEXT_PUBLIC_SUPABASE_URL`
-   - **anon public** → será `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - **service_role** (secreta, ¡no la compartas!) → será `SUPABASE_SERVICE_ROLE_KEY`
+---
 
-> El seed incluye 8 colores de ejemplo. Bórralos desde `/admin` o quita el
-> bloque final del `migration.sql` si no los quieres.
+## Despliegue
 
-### 2 · GitHub — código
+### 1 · Supabase
+
+1. Crea un proyecto en supabase.com.
+2. **SQL Editor** → pega todo `supabase/migration.sql` → **Run**. Esto crea
+   tablas, funciones, seguridad, tiempo real, y el bucket de fotos "productos".
+3. Verifica el bucket: **Storage** debe mostrar un bucket llamado `productos`
+   marcado como público. Si no aparece, créalo a mano: **Storage → New bucket →**
+   nombre `productos` → marca **Public** → Create.
+4. **Project Settings → API**, copia:
+   - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
+   - **anon public** → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - **service_role** (secreta) → `SUPABASE_SERVICE_ROLE_KEY`
+
+### 2 · GitHub
 
 ```bash
-cd lapiceras
-git init
 git add .
-git commit -m "Inventario de lapiceras — versión inicial"
-git branch -M main
-git remote add origin https://github.com/TU-USUARIO/inventario-lapiceras.git
-git push -u origin main
+git commit -m "Inventario por temporadas con productos y fotos"
+git push
 ```
 
-`.env` no se sube (está en `.gitignore`). Las llaves van en Vercel, no en el repo.
+### 3 · Vercel
 
-### 3 · Vercel — hosting
+Variables de entorno (Settings → Environment Variables):
 
-1. Entra a https://vercel.com → **Add New → Project** → importa el repo de GitHub.
-2. Framework: **Next.js** (se detecta solo). No cambies nada del build.
-3. En **Environment Variables** agrega las cinco:
+| Nombre | Valor |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public |
+| `SUPABASE_SERVICE_ROLE_KEY` | service_role |
+| `ADMIN_PASSWORD` | contraseña de la admin |
+| `ADMIN_SESSION_SECRET` | cadena larga aleatoria |
 
-   | Nombre | Valor |
-   |---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL` | Project URL de Supabase |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public de Supabase |
-   | `SUPABASE_SERVICE_ROLE_KEY` | service_role de Supabase |
-   | `ADMIN_PASSWORD` | la contraseña que usará tu esposa |
-   | `ADMIN_SESSION_SECRET` | una cadena larga y aleatoria (ver abajo) |
+Genera el secreto:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
-   Para generar el secreto de sesión:
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-   ```
-
-4. **Deploy**. Al terminar tendrás la URL pública (ej. `tu-proyecto.vercel.app`).
-   - Comparte `tu-proyecto.vercel.app` con la compañera.
-   - `tu-proyecto.vercel.app/admin` es el panel de tu esposa.
+Deploy. Comparte la URL pública con la compañera; `/admin` es para la admin.
 
 ---
 
-## Correr en local (opcional)
+## Correr en local
 
 ```bash
-cp .env.example .env.local   # y llena los valores
+cp .env.example .env.local   # llena los valores
 npm install
 npm run dev                  # http://localhost:3000
 ```
 
 ---
 
-## Seguridad, en corto
+## Uso diario
 
-- El navegador solo puede **leer** el inventario (política RLS). Nadie puede
-  escribir en la base directamente con la llave pública.
-- Apartar pasa por una función transaccional con bloqueo de fila, así que dos
-  personas no pueden sobre-apartar el mismo color a la vez.
-- Las acciones de admin (vender, cancelar, editar stock) exigen la cookie de
-  sesión firmada; se validan en el servidor, no solo en pantalla.
-- La `service_role` key solo vive en el servidor de Vercel, nunca en el navegador.
+**Carga inicial**: en `/admin`, crea la temporada, luego agrega cada producto
+con su cantidad inicial y foto. Para ir sumando después, usa los botones + / −
+de cada producto, o edita el total.
 
-## Cómo cambiar la contraseña de admin
+**Nueva temporada**: crea la temporada; empieza oculta si quieres prepararla
+antes. Cuando esté lista, ponla "Visible" para que aparezca en la pública.
 
-Cambia `ADMIN_PASSWORD` en Vercel (**Settings → Environment Variables**) y
-vuelve a desplegar. Las sesiones abiertas siguen válidas hasta 30 días o hasta
-que cambies también `ADMIN_SESSION_SECRET`.
+**Fotos**: se suben desde la compu o el celular al agregar el producto (hasta
+5 MB por imagen). Se guardan en Supabase Storage.
+
+---
+
+## Seguridad
+
+- El navegador solo **lee** el inventario (RLS). Nadie escribe directo con la
+  llave pública.
+- Apartar usa una función transaccional con bloqueo de fila: no hay sobreventa
+  aunque las dos operen a la vez.
+- Las acciones de admin exigen la cookie de sesión firmada, validada en el
+  servidor.
+- La `service_role` key y la subida de fotos viven solo en el servidor.

@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 
-export default function ApartarModal({ color, onCerrar, onConfirmado }) {
-  const disponible = color.cantidad_total - color.cantidad_apartada - color.cantidad_vendida;
+export default function ApartarModal({ producto, onCerrar, onConfirmado }) {
+  const disponible =
+    producto.cantidad_total - producto.cantidad_apartada - producto.cantidad_vendida;
   const [cantidad, setCantidad] = useState(1);
   const [personalizado, setPersonalizado] = useState('');
   const [cliente, setCliente] = useState('');
@@ -22,7 +23,7 @@ export default function ApartarModal({ color, onCerrar, onConfirmado }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          color_id: color.id,
+          producto_id: producto.id,
           cantidad: Number(cantidad),
           personalizado: personalizado.trim() || null,
           cliente: cliente.trim() || null,
@@ -43,31 +44,36 @@ export default function ApartarModal({ color, onCerrar, onConfirmado }) {
     border: '1px solid var(--linea)', background: 'var(--papel)',
     color: 'var(--tinta)', fontSize: '0.95rem',
   };
-  const etiqueta = { display: 'block', marginBottom: 6, fontSize: '0.82rem', fontWeight: 600 };
+  const etiqueta = { display: 'block', marginBottom: 6 };
 
   return (
-    <div
-      onClick={onCerrar}
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(33,29,26,.45)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 20, zIndex: 50,
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: 'var(--papel)', borderRadius: 16, padding: 26,
-          width: '100%', maxWidth: 420, border: '1px solid var(--linea)',
-        }}
-      >
+    <div onClick={onCerrar} style={{
+      position: 'fixed', inset: 0, background: 'rgba(33,29,26,.45)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      padding: 20, zIndex: 50,
+    }}>
+      <div onClick={(e) => e.stopPropagation()} style={{
+        background: 'var(--papel)', borderRadius: 16, padding: 26,
+        width: '100%', maxWidth: 420, border: '1px solid var(--linea)',
+        maxHeight: '90vh', overflowY: 'auto',
+      }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-          <span style={{
-            width: 34, height: 34, borderRadius: 8, background: color.hex,
-            border: '1px solid var(--linea)', flexShrink: 0,
-          }} />
+          {producto.foto_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={producto.foto_url} alt="" style={{
+              width: 44, height: 44, borderRadius: 8, objectFit: 'cover',
+              border: '1px solid var(--linea)', flexShrink: 0,
+            }} />
+          ) : (
+            <span style={{
+              width: 44, height: 44, borderRadius: 8, background: 'var(--papel-alt)',
+              border: '1px solid var(--linea)', flexShrink: 0,
+            }} />
+          )}
           <div>
-            <div className="display" style={{ fontSize: '1.3rem' }}>Apartar {color.nombre}</div>
+            <div className="display" style={{ fontSize: '1.2rem' }}>
+              Apartar {producto.nombre}{producto.color ? ` · ${producto.color}` : ''}
+            </div>
             <div className="eyebrow">{disponible} disponibles</div>
           </div>
         </div>
