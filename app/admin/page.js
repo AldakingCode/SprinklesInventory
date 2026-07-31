@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import ProductoForm from '@/components/ProductoForm';
+import EditarProductoModal from '@/components/EditarProductoModal';
 
 export default function Admin() {
   const [temporadas, setTemporadas] = useState([]);
@@ -12,6 +13,7 @@ export default function Admin() {
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
   const [nuevaTemp, setNuevaTemp] = useState({ nombre: '', emoji: '' });
+  const [editando, setEditando] = useState(null);  // producto en edición
 
   const cargar = useCallback(async () => {
     const [t, p, a] = await Promise.all([
@@ -106,7 +108,7 @@ export default function Admin() {
   async function accionApartado(id, accion) {
     try {
       await llamar('/api/admin/apartados', 'POST', { id, accion });
-      flash(accion === 'vender' ? 'Venta confirmada' : 'Apartado cancelado');
+      flash(accion === 'vender' ? 'Pedido entregado' : 'Apartado cancelado');
     } catch (e) { flash(e.message, true); }
   }
 
@@ -189,7 +191,7 @@ export default function Admin() {
                   );
                 })()}
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => accionApartado(a.id, 'vender')} style={btn('var(--exito)', '#fff')}>Vender</button>
+                  <button onClick={() => accionApartado(a.id, 'vender')} style={btn('var(--exito)', '#fff')}>Entregado</button>
                   <button onClick={() => accionApartado(a.id, 'cancelar')} style={btn('transparent', 'var(--alerta)')}>Cancelar</button>
                 </div>
               </div>
@@ -246,7 +248,7 @@ export default function Admin() {
           {/* Totales en dinero de la temporada */}
           <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
             <div style={{ flex: 1, minWidth: 160, padding: '14px 16px', background: 'var(--papel-alt)', border: '1px solid var(--linea)', borderRadius: 12 }}>
-              <div className="eyebrow">Vendido</div>
+              <div className="eyebrow">Entregado</div>
               <div className="mono" style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--exito)' }}>${totalVendido.toFixed(2)}</div>
             </div>
             <div style={{ flex: 1, minWidth: 160, padding: '14px 16px', background: 'var(--papel-alt)', border: '1px solid var(--linea)', borderRadius: 12 }}>
@@ -282,6 +284,10 @@ export default function Admin() {
                   <div style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
                     <button onClick={() => ajustarStock(p, -1)} style={btn('var(--papel)', 'var(--tinta)')}>−</button>
                     <button onClick={() => ajustarStock(p, +1)} style={btn('var(--papel)', 'var(--tinta)')}>+</button>
+                    <button onClick={() => setEditando(p)} title="Editar producto" style={{
+                      background: 'var(--papel)', border: '1px solid var(--linea)', borderRadius: 8,
+                      padding: '6px 11px', fontWeight: 600, cursor: 'pointer', color: 'var(--tinta)', fontSize: '0.82rem',
+                    }}>✏️ Editar</button>
                     <button onClick={() => toggleProducto(p)} style={{ ...chip, background: p.activo ? '#e3f0e7' : 'var(--linea)', color: p.activo ? 'var(--exito)' : 'var(--tinta-suave)' }}>
                       {p.activo ? 'Visible' : 'Oculto'}
                     </button>
@@ -304,12 +310,21 @@ export default function Admin() {
                 <Miniatura url={a.productos?.foto_url} chico />
                 <span>{a.cantidad}× {a.productos?.nombre}{a.productos?.color ? ` · ${a.productos.color}` : ''}</span>
                 {a.personalizado && <span style={{ color: 'var(--tinta-suave)' }}>"{a.personalizado}"</span>}
-                <span style={{ ...chip, marginLeft: 'auto', background: a.estado === 'vendido' ? '#e3f0e7' : 'var(--linea)', color: a.estado === 'vendido' ? 'var(--exito)' : 'var(--tinta-suave)' }}>{a.estado}</span>
+                <span style={{ ...chip, marginLeft: 'auto', background: a.estado === 'vendido' ? '#e3f0e7' : 'var(--linea)', color: a.estado === 'vendido' ? 'var(--exito)' : 'var(--tinta-suave)' }}>{a.estado === 'vendido' ? 'entregado' : a.estado}</span>
               </div>
             ))}
           </div>
         )}
       </section>
+
+      {editando && (
+        <EditarProductoModal
+          producto={editando}
+          onCerrar={() => setEditando(null)}
+          onGuardado={() => { setEditando(null); flash('Producto actualizado'); }}
+          onError={(m) => flash(m, true)}
+        />
+      )}
     </main>
   );
 }
